@@ -13,8 +13,6 @@ export const DIRECTORY_ORIGINS = ["https://www.streaming-community.how/*"];
 export const SC_VIXCLOUD_ORIGINS = [
   "https://vixcloud.co/*",
   "https://www.vixcloud.co/*",
-  "https://vixcloud.cc/*",
-  "https://www.vixcloud.cc/*",
   "https://vixcloud.fun/*",
   "https://www.vixcloud.fun/*",
 ];
