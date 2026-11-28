@@ -146,6 +146,19 @@
         episodeId: data.episodeId,
         sequence: data.sequence,
       };
+      // The SC iframe can itself contain a cross-origin VixCloud iframe.
+      // Relay the validated episode identity down one level at a time so the
+      // actual player can tag progress with the correct episode.
+      for (const frame of document.querySelectorAll("iframe")) {
+        try {
+          frame.contentWindow?.postMessage({
+            type: "cineloop-sc-episode",
+            watchId: data.watchId,
+            episodeId: data.episodeId,
+            sequence: data.sequence,
+          }, "*");
+        } catch {}
+      }
       if (changed) {
         progressReadyEpisodeId = null;
         awaitingEpisodeMetadata = !firstIdentity;
@@ -597,7 +610,10 @@
     if (!alive()) return stop();
     const id = titleIdNow();
     // Rileva gli host esterni del player dalla pagina principale.
-    if (id && window === window.top) {
+    // Report nested player origins from every StreamingCommunity frame,
+    // not just the top-level watch page. The background validates sender.url
+    // against the user's resolved StreamingCommunity host before remembering it.
+    {
       for (const frame of document.querySelectorAll("iframe[src]")) {
         try {
           const frameUrl = new URL(frame.src, location.href);
