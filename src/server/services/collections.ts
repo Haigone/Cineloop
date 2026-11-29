@@ -213,6 +213,52 @@ export const CURATED_COLLECTIONS = [
     ["Skeleton Crew", 198086, "tv"],
     ["The Acolyte", 115034, "tv"],
   ] as const, palette: ["#ca8a04", "#100e16", "#fef3c7"] as const }
+  { slug: "cinepanettoni", name: "Cinepanettoni", description: "Il viaggio nella commedia natalizia italiana: dai classici delle vacanze degli anni Ottanta ai cinepanettoni contemporanei, con tutti i 44 film della selezione.", items: [
+    ["Vacanze di Natale", 42442, "movie"],
+    ["Vacanze in America", null, "movie"],
+    ["Yuppies", null, "movie"],
+    ["Yuppies 2", null, "movie"],
+    ["Montecarlo Gran Casinò", null, "movie"],
+    ["Vacanze di Natale '90", 42443, "movie"],
+    ["Vacanze di Natale '91", null, "movie"],
+    ["Anni 90", null, "movie"],
+    ["Anni 90 - Parte II", null, "movie"],
+    ["S.P.Q.R. - 2000 e ½ anni fa", 11334, "movie"],
+    ["Vacanze di Natale '95", null, "movie"],
+    ["A spasso nel tempo", null, "movie"],
+    ["A spasso nel tempo - L'avventura continua", null, "movie"],
+    ["Paparazzi", null, "movie"],
+    ["Vacanze di Natale 2000", null, "movie"],
+    ["Body Guards", null, "movie"],
+    ["Merry Christmas", null, "movie"],
+    ["Natale sul Nilo", 42432, "movie"],
+    ["Natale in India", null, "movie"],
+    ["Christmas in Love", null, "movie"],
+    ["Natale a Miami", 42434, "movie"],
+    ["Natale a New York", null, "movie"],
+    ["Olé", null, "movie"],
+    ["Natale in crociera", 42436, "movie"],
+    ["Matrimonio alle Bahamas", null, "movie"],
+    ["Natale a Rio", null, "movie"],
+    ["Natale a Beverly Hills", null, "movie"],
+    ["A Natale mi sposo", null, "movie"],
+    ["Natale in Sudafrica", null, "movie"],
+    ["Matrimonio a Parigi", null, "movie"],
+    ["Vacanze di Natale a Cortina", null, "movie"],
+    ["Natale a 4 zampe", null, "movie"],
+    ["Ma tu di che segno 6?", null, "movie"],
+    ["Vacanze ai Caraibi - Il film di Natale", null, "movie"],
+    ["Matrimonio al Sud", null, "movie"],
+    ["Un Natale al Sud", null, "movie"],
+    ["Poveri ma ricchi", null, "movie"],
+    ["Poveri ma ricchissimi", null, "movie"],
+    ["Natale da chef", 487562, "movie"],
+    ["Super vacanze di Natale", null, "movie"],
+    ["Amici come prima", null, "movie"],
+    ["In vacanza su Marte", null, "movie"],
+    ["Cortina Express", 1294483, "movie"],
+    ["Tutti a casa per Capodanno", null, "movie"],
+  ] as const, palette: ["#b45309", "#1c100b", "#fcd9a5"] as const }
 ] as const;
 const DISPLAYED_SAGA_TERMS = ["James Bond", "Mission: Impossible", "Fast & Furious", "Jurassic Park", "Jurassic World", "The Lord of the Rings", "The Hobbit", "Toy Story", "Shrek", "John Wick", "The Hunger Games", "Planet of the Apes", "Transformers", "Pirates of the Caribbean", "The Matrix", "Back to the Future", "Rocky", "Creed", "Terminator", "Alien", "Predator", "Die Hard", "Bourne", "Kung Fu Panda", "Ice Age", "Madagascar", "Despicable Me", "How to Train Your Dragon", "Scream", "Halloween", "Final Destination", "Saw", "The Conjuring", "Indiana Jones", "Star Trek", "Ghostbusters", "Men in Black", "The Karate Kid", "Rambo", "Beverly Hills Cop", "Godzilla", "King Kong", "Lethal Weapon", "Bad Boys", "Ocean's", "Blade Runner", "Tron"] as const;
 
@@ -229,12 +275,16 @@ async function loadCuratedCollection(slugOrId: string): Promise<FilmCollection |
   if (!definition) return null;
   const repo = getRepository();
   const cached = await repo.getTitlesByIds(definition.items.flatMap(([, tmdbId, mediaType]) => (tmdbId === null ? [] : [`tmdb-${mediaType}-${tmdbId}`])));
-  const titles = await Promise.all(definition.items.map(async ([, tmdbId, mediaType]) => {
-    if (tmdbId === null) return null;
-    const id = `tmdb-${mediaType}-${tmdbId}`;
-    const cachedMatch = cached.find((title) => title.id === id);
-    if (cachedMatch) return cachedMatch;
-    return getCatalog().getTitle(id).catch(() => null);
+  const titles = await Promise.all(definition.items.map(async ([name, tmdbId, mediaType]) => {
+    if (tmdbId !== null) {
+      const id = `tmdb-${mediaType}-${tmdbId}`;
+      const cachedMatch = cached.find((title) => title.id === id);
+      if (cachedMatch) return cachedMatch;
+      return getCatalog().getTitle(id).catch(() => null);
+    }
+    // A few editorial entries have no stable TMDB ID yet: resolve only an exact title and media-type match.
+    const matches = await getCatalog().search(name, 8).catch(() => []);
+    return matches.find((title) => title.type === mediaType && searchKey(title.title) === searchKey(name)) ?? null;
   }));
   const uniqueTitles = [...new Map(titles.filter((title): title is Title => title !== null).map((title) => [title.id, title])).values()];
   if (uniqueTitles.length) await cacheTitles(repo, uniqueTitles);
