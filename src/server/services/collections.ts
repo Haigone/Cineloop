@@ -212,7 +212,7 @@ export const CURATED_COLLECTIONS = [
     ["Young Jedi Adventures", 215802, "tv"],
     ["Skeleton Crew", 198086, "tv"],
     ["The Acolyte", 115034, "tv"],
-  ] as const, palette: ["#ca8a04", "#100e16", "#fef3c7"] as const }
+  ] as const, palette: ["#ca8a04", "#100e16", "#fef3c7"] as const },
   { slug: "cinepanettoni", name: "Cinepanettoni", description: "Il viaggio nella commedia natalizia italiana: dai classici delle vacanze degli anni Ottanta ai cinepanettoni contemporanei, con tutti i 44 film della selezione.", items: [
     ["Vacanze di Natale", 42442, "movie"],
     ["Vacanze in America", null, "movie"],
