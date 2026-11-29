@@ -356,7 +356,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     enableAnimeFrameOrigin(message.origin).then(reply, () => reply(false));
     return true;
   }
-  if (message?.type === "sc-frame-origin" && sender.tab?.id && sender.frameId === 0 &&
+  if (message?.type === "sc-frame-origin" && sender.tab?.id &&
       typeof message.origin === "string") {
     rememberScFrameOrigin(sender.tab.id, sender.url ?? sender.tab.url, message.origin).then(reply, () => reply(false));
     return true;
