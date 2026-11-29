@@ -289,11 +289,12 @@ async function loadCuratedCollection(slugOrId: string): Promise<FilmCollection |
   const uniqueTitles = [...new Map(titles.filter((title): title is Title => title !== null).map((title) => [title.id, title])).values()];
   if (uniqueTitles.length) await cacheTitles(repo, uniqueTitles);
   const first = uniqueTitles[0];
+  const cover = uniqueTitles.find((title) => title.id === "tmdb-movie-42432") ?? first;
   return {
     id: `demo-collection-${definition.slug}`,
     name: definition.name,
     overview: definition.description,
-    artwork: first?.artwork ?? { posterUrl: null, backdropUrl: null, palette: definition.palette },
+    artwork: cover?.artwork ?? { posterUrl: null, backdropUrl: null, palette: definition.palette },
     parts: uniqueTitles.map((title) => ({ title, releaseDate: title.year ? `${title.year}-01-01` : null })),
   };
 }
