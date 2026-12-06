@@ -87,3 +87,5 @@ Titoli dei thread con prefisso dell'area. Il lavoro sull'estensione va sempre al
 - Consumo Neon (22/10): la causa era `listTitles()` (tutta la tabella `titles`) a ogni vista di Home/Amici/Classifiche/Serate. Ora ha cache in memoria di 5 min (azzerata su `upsertTitles`/`replaceTitle`); per cercare o verificare pochi id usa `getTitlesByIds` / `findTitlesBySearchKey`, mai `listTitles`. Diagnosi e stime: `/mnt/project-files/economia/consumi.md`.
 
 - Supabase (22/10): Neon sospeso per quota Network Transfer; per i test fino al 1/11 `DATABASE_URL` può puntare a Supabase (pooler, vedi docs/architecture.md). Nulla cancellato su Neon. Il DB nuovo parte vuoto: solo catalogo.
+
+- 2026-12-06 (CI): `ubuntu-latest` è passato a 26.04, che Playwright non supporta: CI fissata a `ubuntu-24.04` (riportare a `latest` solo quando Playwright lo supporta). Per completare un film/episodio il player-ended non basta: serve la conferma dal prompt in Home (test sync aggiornati).
