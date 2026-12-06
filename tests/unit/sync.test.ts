@@ -108,6 +108,14 @@ describe("extension sync", () => {
       hints: { season: 1, episode: 3, episodeId: "4281", progress: 0.95 },
       observedAt: new Date().toISOString(),
     });
+    // The first report creates the library entry; the prompt appears on the next heartbeat.
+    await handleObservation("u_marco", {
+      providerId: "streamingcommunity",
+      url: `${pageUrl}?e=4281`,
+      documentTitle: "StreamingCommunity",
+      hints: { season: 1, episode: 3, episodeId: "4281", progress: 0.95 },
+      observedAt: new Date().toISOString(),
+    });
     let entry = (await repo.listLibrary("u_marco")).find((item) => item.titleId === "adolescence");
     expect(entry?.progress).toMatchObject({
       season: 1, episode: 3, fraction: 0.95,
@@ -300,7 +308,11 @@ describe("films read from the player", () => {
       hints: { title: "Interstellar", position: 100 * 60, duration: 100 * 60, completionConfirmed: true },
     }));
     entry = (await repo.listLibrary("u_marco")).find((e) => e.titleId === "interstellar");
-    expect(entry).toMatchObject({ status: "completed", progress: null, askRating: true });
+    // A player-ended signal no longer completes the title: the Home prompt does.
+    expect(entry).toMatchObject({
+      status: "watching",
+      progress: { fraction: 1, completionPrompt: { status: "pending" } },
+    });
   });
 
   it("treats typographic and plain apostrophes alike", async () => {
