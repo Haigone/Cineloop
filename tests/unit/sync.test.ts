@@ -108,6 +108,14 @@ describe("extension sync", () => {
       hints: { season: 1, episode: 3, episodeId: "4281", progress: 0.95 },
       observedAt: new Date().toISOString(),
     });
+    // The first report creates the library entry; the prompt appears on the next heartbeat.
+    await handleObservation("u_marco", {
+      providerId: "streamingcommunity",
+      url: `${pageUrl}?e=4281`,
+      documentTitle: "StreamingCommunity",
+      hints: { season: 1, episode: 3, episodeId: "4281", progress: 0.95 },
+      observedAt: new Date().toISOString(),
+    });
     let entry = (await repo.listLibrary("u_marco")).find((item) => item.titleId === "adolescence");
     expect(entry?.progress).toMatchObject({
       season: 1, episode: 3, fraction: 0.95,
