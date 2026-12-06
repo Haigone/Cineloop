@@ -848,7 +848,7 @@ async function syncProgress(
     ? previousPrompt
     : priorPromptIsDismissedHere
       ? previousPrompt
-      : remainingSeconds <= 5 * 60 && entry?.status === "watching"
+      : remainingSeconds <= 5 * 60 && (!entry || entry.status === "watching")
         ? {
             status: "pending" as const,
             season: presence.season,

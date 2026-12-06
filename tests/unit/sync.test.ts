@@ -302,19 +302,21 @@ describe("films read from the player", () => {
   it("uses player position and duration when a progress fraction is missing", async () => {
     await repo.clearPresence("u_marco");
     const { ep } = ids();
+    // A film that is not already seen in the demo library (a seen one stays seen on its credits).
+    const library = await repo.listLibrary("u_marco");
+    const film = (await repo.listTitles()).find((t) => t.type === "movie" && !library.some((e) => e.titleId === t.id))!;
     await handleObservation("u_marco", watch(ep, {
-      hints: { title: "Interstellar", position: 91 * 60, duration: 100 * 60 },
+      hints: { title: film.title, position: 91 * 60, duration: 100 * 60 },
     }));
-    let entry = (await repo.listLibrary("u_marco")).find((e) => e.titleId === "interstellar");
+    let entry = (await repo.listLibrary("u_marco")).find((e) => e.titleId === film.id);
     expect(entry).toMatchObject({ status: "watching", progress: { fraction: 0.91 } });
 
-    // Clear any seeded rating so this test checks the first-completion prompt.
-    await repo.setRating("u_marco", "interstellar", null);
+    // A player-ended signal leaves a pending question: completion is confirmed on Home.
     await handleObservation("u_marco", watch(ep, {
-      hints: { title: "Interstellar", position: 100 * 60, duration: 100 * 60, completionConfirmed: true },
+      hints: { title: film.title, position: 100 * 60, duration: 100 * 60, completionConfirmed: true },
     }));
-    entry = (await repo.listLibrary("u_marco")).find((e) => e.titleId === "interstellar");
-    expect(entry).toMatchObject({ status: "completed", progress: null, askRating: true });
+    entry = (await repo.listLibrary("u_marco")).find((e) => e.titleId === film.id);
+    expect(entry).toMatchObject({ status: "watching", progress: { fraction: 1, completionPrompt: { status: "pending" } } });
   });
 
   it("treats typographic and plain apostrophes alike", async () => {
