@@ -715,6 +715,11 @@ function providerEpisodeId(providerId: Presence["providerId"], value: string | n
     if (providerId === "animeunity") {
       return /\/(\d{1,12})\/?$/.exec(url.pathname)?.[1] ?? null;
     }
+    // Netflix's /watch/{id} names the episode: autoplay moves to a new id
+    // without reloading the page, and that is how the change is noticed.
+    if (providerId === "netflix") {
+      return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?watch\/(\d{1,12})/i.exec(url.pathname)?.[1] ?? null;
+    }
   } catch {}
   return null;
 }
@@ -754,6 +759,24 @@ async function syncProgress(
         url: presence.url,
         updatedAt: new Date().toISOString(),
       });
+    } else if (currentEpisodeId !== null && (Number.isFinite(position) || fraction !== null)) {
+      // The player has not named the new episode yet, but its clock still moves:
+      // keep minute and percentage following it instead of freezing on the old one.
+      const measured = fraction !== null && Number.isFinite(fraction)
+        ? Math.max(0, Math.min(1, fraction))
+        : Number.isFinite(position) && Number.isFinite(duration) && duration! > 0
+          ? Math.max(0, Math.min(1, position! / duration!))
+          : prev.fraction;
+      const pos = Number.isFinite(position) && position! >= 0 ? Math.round(position! * 10) / 10 : prev.positionSeconds;
+      const dur = Number.isFinite(duration) && duration! > 0 ? Math.round(duration! * 10) / 10 : prev.durationSeconds;
+      const moved = entry?.status !== "watching" || prev.url !== presence.url || Math.abs(prev.fraction - measured) >= 0.01 ||
+        (pos !== undefined && (prev.positionSeconds === undefined || Math.abs(prev.positionSeconds - pos) >= 10));
+      if (moved) {
+        await repo.saveProgress(presence.userId, {
+          ...prev, providerId: presence.providerId, url: presence.url, fraction: measured,
+          positionSeconds: pos, durationSeconds: dur, updatedAt: new Date().toISOString(),
+        });
+      }
     } else if (entry?.status !== "watching" || prev.url !== presence.url) {
       await repo.saveProgress(presence.userId, { ...prev, providerId: presence.providerId, url: presence.url, updatedAt: new Date().toISOString() });
     }
