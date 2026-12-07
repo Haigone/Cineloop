@@ -89,3 +89,4 @@ Titoli dei thread con prefisso dell'area. Il lavoro sull'estensione va sempre al
 - Supabase (22/10): Neon sospeso per quota Network Transfer; per i test fino al 1/11 `DATABASE_URL` può puntare a Supabase (pooler, vedi docs/architecture.md). Nulla cancellato su Neon. Il DB nuovo parte vuoto: solo catalogo.
 
 - 2026-12-06 (CI): `ubuntu-latest` è passato a 26.04, che Playwright non supporta: CI fissata a `ubuntu-24.04` (riportare a `latest` solo quando Playwright lo supporta). Per completare un film/episodio il player-ended non basta: serve la conferma dal prompt in Home (test sync aggiornati).
+- Riconoscimento omonimi (es. Lupin): in `matchLabel` (sync.ts) tra i titoli già in catalogo vince quello disponibile sul provider; se nessuno lo è, si chiede a `findByName`. Un legame provider→titolo già salvato in modo errato resta: va corretto dal titolo nell'estensione.

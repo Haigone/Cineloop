@@ -613,7 +613,16 @@ async function matchLabel(repo: Repository, presence: Presence, parentId: string
     }
     return 0;
   });
-  let hit: Title | undefined = exactLocal[0];
+  // Namesakes already in the catalogue ("Lupin"): the one on this service wins, never just the first cached.
+  let hit: Title | undefined = exactLocal.find((t) => t.providers?.includes(presence.providerId)) ?? exactLocal[0];
+  if (hit && exactLocal.length && !hit.providers?.includes(presence.providerId) && presence.providerId !== "animeunity") {
+    // Nothing cached is known to be on this service: ask the catalogue for the namesake that is.
+    const series = presence.season !== null || presence.episode !== null || Boolean(seasonSuffix);
+    const remote = await getCatalog().findByName(baseLabel, { series, provider: presence.providerId }).catch(() => null);
+    if (remote && remote.providers?.includes(presence.providerId) && remote.id !== hit.id && searchKey(remote.title) === key) {
+      hit = undefined;
+    }
+  }
   if (!hit) {
     const catalog = getCatalog();
     const series = presence.season !== null || presence.episode !== null || Boolean(seasonSuffix);
