@@ -49,8 +49,16 @@ test("a wrong password shows a clear error", async ({ page }) => {
   await page.getByLabel("Email").fill(DEMO.email);
   await page.getByLabel("Password").fill("password-sbagliata");
   await page.getByRole("button", { name: "Accedi", exact: true }).click();
-  await expect(page.getByText("Email o password non corrispondono")).toBeVisible();
+  await expect(page.getByText("Email, username o password non corrispondono")).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
+});
+
+test("sign in works with the username instead of the email", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email o username").fill("marco");
+  await page.getByLabel("Password").fill(DEMO.password);
+  await page.getByRole("button", { name: "Accedi", exact: true }).click();
+  await expect(page).toHaveURL(/\/home/);
 });
 
 test("sign in returns to the requested page, sign out ends the session", async ({ page }) => {

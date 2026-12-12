@@ -58,6 +58,8 @@ Titoli dei thread con prefisso dell'area. Il lavoro sull'estensione va sempre al
 - **Esplora**: filtro "Su" via TMDB watch providers (IT), nuove stagioni con conto alla rovescia, uscite in `<Suspense>` separata.
 - **Interfaccia**: nessuna animazione senza rispetto di "Riduci animazioni"; ogni dato per utente dentro `<Suspense>`.
 
+- Login (12/12): il campo accetta email **o username** (account nati ospiti e poi con password, senza email). `scripts/restore-account.ts` verifica l'identità e reimposta `password_hash` di un account (solo con `--apply`, backup JSON, mai la password in chiaro): serve `DATABASE_URL` e `RESTORE_PASSWORD` nell'ambiente. Il ramo `feature/password-recovery` (migrazione 0025, richiede RESEND_API_KEY, RESEND_FROM_EMAIL, APP_URL) non è ancora in main.
+
 ## Cose da non toccare / attenzione
 - Pulsante "Guarda in streaming" e codice AU/SC esistente: non rimuovere.
 - Vercel limita i deploy (~1 ogni 15 minuti): distanzia i push.

@@ -29,10 +29,10 @@ export function LoginForm({ demo }: { demo: { email: string; password: string } 
         </p>
       )}
       <Field
-        label="Email"
+        label="Email o username"
         name="email"
-        type="email"
-        autoComplete="email"
+        type="text"
+        autoComplete="username"
         required
         defaultValue={state.values?.email}
         error={state.fieldErrors?.email}
