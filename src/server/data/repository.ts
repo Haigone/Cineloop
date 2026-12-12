@@ -88,6 +88,10 @@ export interface Repository {
   deleteSession(tokenHash: string): Promise<void>;
   /** Signs the user out everywhere except, optionally, the session doing the change. */
   deleteUserSessions(userId: string, exceptTokenHash?: string): Promise<void>;
+  /** Stores a one-time password reset token hash. */
+  createPasswordResetToken(input: { tokenHash: string; userId: string; expiresAt: Date }): Promise<void>;
+  /** Atomically consumes a valid token, changes the password, and revokes every session. */
+  resetPasswordWithToken(tokenHash: string, passwordHash: string): Promise<boolean>;
 
   // Library & progress
   listLibrary(userId: string): Promise<LibraryEntry[]>;
