@@ -77,3 +77,14 @@ Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, Motion, Po
 ## Deploy
 
 Il deploy di produzione è gestito dall'integrazione GitHub di Vercel: i commit pubblicati su `main` devono avviare automaticamente una nuova distribuzione. Verificare in Vercel che il deployment risulti `READY` e punti al commit atteso.
+
+
+### Password recovery
+
+Forgotten-password links are sent through [Resend](https://resend.com/). Configure these Vercel environment variables before enabling the flow:
+
+- `RESEND_API_KEY`: API key for the Resend account.
+- `RESEND_FROM_EMAIL`: verified sender, for example `CineLoop <noreply@example.com>`.
+- `APP_URL`: canonical public URL of CineLoop (for example `https://cineloop.example`).
+
+The recovery token is stored only as a SHA-256 hash, expires after 30 minutes, and can be consumed once. Successful recovery changes the password and revokes all active sessions. Accounts must have an email address associated with them to receive recovery links.
