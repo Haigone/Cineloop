@@ -25,7 +25,7 @@ export async function sendPasswordResetEmail({ to, token }: PasswordResetEmailIn
         `Apri questo link entro 30 minuti: ${resetUrl.toString()}`,
         "",
         "Se non hai richiesto tu il recupero, ignora questa email. La password non verrà modificata.",
-      ].join("\\n"),
+      ].join("\n"),
     }),
     cache: "no-store",
   });
