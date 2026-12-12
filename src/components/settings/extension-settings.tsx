@@ -56,10 +56,7 @@ export function ExtensionSettings({ devices }: { devices: ExtensionDevice[] }) {
               Chrome, Edge o Brave
             </a>{" "}
             oppure{" "}
-            <a href="/cineloop-extension-firefox.zip" download className="inline-flex items-center gap-1 font-medium text-fg underline decoration-white/25 underline-offset-4 hover:decoration-white/60">
-              <Download aria-hidden className="size-3.5" />
-              Firefox
-            </a>
+            <a href="https://addons.mozilla.org/it/firefox/addon/cineloop/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-fg underline decoration-white/25 underline-offset-4 hover:decoration-white/60">\n              Firefox (Mozilla Add-ons)\n            </a>
             .
           </span>
         </li>
@@ -72,9 +69,7 @@ export function ExtensionSettings({ devices }: { devices: ExtensionDevice[] }) {
               pacchettizzata”, selezionando la cartella.
             </span>
             <span>
-              <strong className="font-medium text-fg">Firefox:</strong> apri <code className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[13px] text-fg">about:debugging#/runtime/this-firefox</code>,
-              scegli “Carica componente aggiuntivo temporaneo…” e seleziona il file .zip così com’è. Firefox la tiene finché non lo chiudi: dopo un
-              riavvio va caricata di nuovo, finché non è pubblicata su addons.mozilla.org.
+              <strong className="font-medium text-fg">Firefox:</strong> installa CineLoop direttamente dalla pagina ufficiale Mozilla Add-ons tramite il link qui sopra. Gli aggiornamenti verranno gestiti da Firefox.
             </span>
             <span>
               All’installazione il browser ti chiede una volta sola il permesso di leggere i dati su netflix.com, primevideo.com, animeunity.co e
