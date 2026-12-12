@@ -17,17 +17,17 @@ import { useToast } from "@/components/ui/toast";
  * to be visible, each with "Guarda insieme": open the same thing on the
  * provider; on Netflix both extensions then keep position, play and pause in step.
  */
-export function LiveFriends({ items }: { items: LiveFriend[] }) {
+export function LiveFriends({ items, togetherEnabled = true }: { items: LiveFriend[]; togetherEnabled?: boolean }) {
   return (
     <ul className="flex flex-col">
       {items.map((item) => (
-        <LiveRow key={item.user.id} item={item} />
+        <LiveRow key={item.user.id} item={item} togetherEnabled={togetherEnabled} />
       ))}
     </ul>
   );
 }
 
-function LiveRow({ item }: { item: LiveFriend }) {
+function LiveRow({ item, togetherEnabled }: { item: LiveFriend; togetherEnabled: boolean }) {
   const [open, setOpen] = useState(false);
   const [joined, setJoined] = useState(item.joined);
   // After joining, the Netflix link starts where the friend is right now.
@@ -75,9 +75,13 @@ function LiveRow({ item }: { item: LiveFriend }) {
           </span>
         )}
       </span>
-      <Button size="sm" variant={joined ? "secondary" : "primary"} loading={pending} onClick={join} aria-label={`${joined ? "Riapri" : "Guarda insieme"}: ${name}, ${what}`}>
-        {joined ? "Riapri" : "Guarda insieme"}
-      </Button>
+      {togetherEnabled ? (
+        <Button size="sm" variant={joined ? "secondary" : "primary"} loading={pending} onClick={join} aria-label={`${joined ? "Riapri" : "Guarda insieme"}: ${name}, ${what}`}>
+          {joined ? "Riapri" : "Guarda insieme"}
+        </Button>
+      ) : (
+        <span className="max-w-[9rem] shrink-0 text-right text-[11px] leading-snug text-fg-3">Guarda insieme: temporaneamente non disponibile</span>
+      )}
 
       <Modal
         open={open}

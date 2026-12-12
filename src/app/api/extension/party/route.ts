@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { authenticate, json, preflight, readJson } from "@/server/extension/http";
 import { reportPlayback } from "@/server/services/sync";
+import { watchTogetherEnabled } from "@/server/watch-together";
 import { isAnimeUnityHost } from "@/domain/provider-domains";
 
 export const OPTIONS = preflight;
@@ -39,6 +40,8 @@ const report = z
 
 /** The member's player, every couple of seconds while watching together; answers with the room. */
 export async function POST(request: NextRequest) {
+  // Guarda insieme spento: nessuna autenticazione né accesso al DB, l'estensione smette di chiedere.
+  if (!watchTogetherEnabled()) return json(request, { party: null, disabled: true });
   // Reports come every 2 seconds plus each play/pause/seek.
   const auth = await authenticate(request, 90, "party");
   if (!("userId" in auth)) return auth;

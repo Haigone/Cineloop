@@ -18,6 +18,7 @@ import { CollectionQueueCard } from "@/components/home/collection-queue-card";
 import { TogetherPlaceholder } from "@/components/home/together-placeholder";
 import { UpcomingNightCard } from "@/components/home/upcoming-night";
 import { HomeSkeleton } from "@/components/home/home-skeleton";
+import { watchTogetherEnabled } from "@/server/watch-together";
 import { PartyTeaser } from "@/components/home/party-teaser";
 import { reasonLabel } from "@/components/home/tonight";
 import { WeekStats } from "@/components/home/week-stats";
@@ -244,7 +245,7 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/home">[
           <Panel title="I tuoi amici stanno guardando" titleId="friends-activity" action={<Link href="/friends" className="rounded-sm text-xs text-fg-2 hover:text-fg">Vedi tutti</Link>}>
             {view.liveFriends.length + view.friendsActivity.length > 0 ? (
               <>
-                {view.liveFriends.length > 0 && <LiveFriends items={view.liveFriends} />}
+                {view.liveFriends.length > 0 && <LiveFriends items={view.liveFriends} togetherEnabled={watchTogetherEnabled()} />}
                 {view.friendsActivity.length > 0 && (
                   <FriendActivityList items={view.friendsActivity.slice(0, Math.max(2, 5 - view.liveFriends.length))} />
                 )}

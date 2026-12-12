@@ -7,6 +7,7 @@ import { formatPairingCode, normalizePairingCode, PAIRING_TTL_MS } from "@/domai
 import { getCurrentUser } from "@/server/auth/current-user";
 import { getRepository } from "@/server/data";
 import { hashSecret } from "@/server/extension/http";
+import { watchTogetherEnabled, WATCH_TOGETHER_OFF_MESSAGE } from "@/server/watch-together";
 import { joinFriend, type JoinResult } from "@/server/services/sync";
 import { toPublicUser } from "@/server/services/shared";
 import type { ActionResult } from "./library";
@@ -40,6 +41,7 @@ export async function revokeDevice(deviceId: string): Promise<ActionResult> {
 }
 
 export async function joinWatching(hostId: string): Promise<JoinResult> {
+  if (!watchTogetherEnabled()) return { ok: false, error: WATCH_TOGETHER_OFF_MESSAGE };
   const viewer = await getCurrentUser();
   const parsed = z.string().min(1).max(80).safeParse(hostId);
   if (!parsed.success) return { ok: false, error: "Richiesta non valida." };
