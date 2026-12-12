@@ -44,6 +44,7 @@ export class MemoryRepository implements Repository {
   private users = new Map<string, User>();
   private passwords = new Map<string, string>();
   private sessions = new Map<string, { userId: string; expiresAt: Date }>();
+  private passwordResetTokens = new Map<string, { userId: string; expiresAt: Date }>();
   /** "provider:providerUserId" → user id. */
   private oauthAccounts = new Map<string, string>();
   private friendships: { a: string; b: string; since: string }[] = [];
@@ -265,6 +266,24 @@ export class MemoryRepository implements Repository {
 
   async deleteSession(tokenHash: string) {
     this.sessions.delete(tokenHash);
+  }
+
+  async createPasswordResetToken(input: { tokenHash: string; userId: string; expiresAt: Date }) {
+    for (const [hash, token] of this.passwordResetTokens) if (token.userId === input.userId) this.passwordResetTokens.delete(hash);
+    this.passwordResetTokens.set(input.tokenHash, { userId: input.userId, expiresAt: input.expiresAt });
+  }
+
+  async resetPasswordWithToken(tokenHash: string, passwordHash: string) {
+    const token = this.passwordResetTokens.get(tokenHash);
+    if (!token || token.expiresAt.getTime() <= Date.now()) {
+      this.passwordResetTokens.delete(tokenHash);
+      return false;
+    }
+    this.passwordResetTokens.delete(tokenHash);
+    this.passwords.set(token.userId, passwordHash);
+    for (const [hash, session] of this.sessions) if (session.userId === token.userId) this.sessions.delete(hash);
+    for (const [hash, other] of this.passwordResetTokens) if (other.userId === token.userId) this.passwordResetTokens.delete(hash);
+    return true;
   }
 
   // Library -----------------------------------------------------------------
