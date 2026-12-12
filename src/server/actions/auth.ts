@@ -15,7 +15,8 @@ export interface AuthFormState {
 }
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Inserisci un indirizzo email valido."),
+  // Email, oppure lo username (per gli account nati come ospite e poi con password).
+  email: z.string().trim().toLowerCase().min(1, "Inserisci email o username.").max(254),
   password: z.string().min(1, "Inserisci la password."),
 });
 
@@ -26,12 +27,22 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     return { fieldErrors: fieldErrors(parsed.error), values: { email } };
   }
   try {
-    const creds = await getRepository().getCredentialsByEmail(parsed.data.email);
+    const repo = getRepository();
+    const id = parsed.data.email;
+    let creds: { userId: string; passwordHash: string } | null = null;
+    if (id.includes("@")) {
+      const byEmail = await repo.getCredentialsByEmail(id);
+      creds = byEmail ? { userId: byEmail.user.id, passwordHash: byEmail.passwordHash } : null;
+    } else {
+      const user = await repo.getUserByUsername(id);
+      const hash = user ? await repo.getPasswordHash(user.id) : null;
+      creds = user && hash ? { userId: user.id, passwordHash: hash } : null;
+    }
     const ok = creds ? await verifyPassword(parsed.data.password, creds.passwordHash) : false;
     if (!creds || !ok) {
-      return { error: "Email o password non corrispondono. Controlla e riprova.", values: { email } };
+      return { error: "Email, username o password non corrispondono. Controlla e riprova.", values: { email } };
     }
-    await createSession(creds.user.id);
+    await createSession(creds.userId);
   } catch (err) {
     console.error("login failed", err);
     return { error: "Non riusciamo a raggiungere il server. Riprova tra un momento.", values: { email } };
