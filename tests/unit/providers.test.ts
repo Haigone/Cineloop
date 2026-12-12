@@ -13,7 +13,7 @@ describe("provider registry", () => {
   });
 
   it("marks Anime Unity and Streaming Community detection available", () => {
-    expect(PROVIDERS.animeunity).toMatchObject({ homepage: "https://www.animeunity.co", integration: "available" });
+    expect(PROVIDERS.animeunity).toMatchObject({ homepage: "https://www.animeunity.cv", integration: "available" });
     expect(PROVIDERS.streamingcommunity).toMatchObject({ homepage: null, integration: "available" });
   });
 });
