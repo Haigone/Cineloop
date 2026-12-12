@@ -437,3 +437,15 @@ export const charts = pgTable("charts", {
   data: jsonb("data").$type<unknown>().notNull(),
   fetchedAt: ts("fetched_at").notNull(),
 });
+
+
+/** One-time password reset tokens. Only the SHA-256 token hash is stored. */
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: ts("expires_at").notNull(),
+  },
+  (t) => [index("password_reset_tokens_user_idx").on(t.userId)],
+);
