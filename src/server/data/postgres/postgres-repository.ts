@@ -228,6 +228,26 @@ export class PostgresRepository implements Repository {
     await this.db.delete(schema.sessions).where(eq(schema.sessions.tokenHash, tokenHash));
   }
 
+  async createPasswordResetToken(input: { tokenHash: string; userId: string; expiresAt: Date }) {
+    await this.db.transaction(async (tx) => {
+      await tx.delete(schema.passwordResetTokens).where(eq(schema.passwordResetTokens.userId, input.userId));
+      await tx.insert(schema.passwordResetTokens).values(input);
+    });
+  }
+
+  async resetPasswordWithToken(tokenHash: string, passwordHash: string) {
+    return this.db.transaction(async (tx) => {
+      const [token] = await tx.delete(schema.passwordResetTokens)
+        .where(and(eq(schema.passwordResetTokens.tokenHash, tokenHash), gte(schema.passwordResetTokens.expiresAt, new Date())))
+        .returning({ userId: schema.passwordResetTokens.userId });
+      if (!token) return false;
+      await tx.update(schema.users).set({ passwordHash }).where(eq(schema.users.id, token.userId));
+      await tx.delete(schema.sessions).where(eq(schema.sessions.userId, token.userId));
+      await tx.delete(schema.passwordResetTokens).where(eq(schema.passwordResetTokens.userId, token.userId));
+      return true;
+    });
+  }
+
   async deleteUserSessions(userId: string, exceptTokenHash?: string) {
     await this.db
       .delete(schema.sessions)
