@@ -53,7 +53,10 @@ export function LoginForm({ demo }: { demo: { email: string; password: string } 
           Entra con l&apos;account demo
         </Button>
       )}
-      <p className="-mt-1 text-right text-sm text-fg-2">\n        <Link href="/forgot-password" className="font-medium text-fg underline-offset-4 hover:underline">Password dimenticata?</Link>\n      </p>\n      <p className="mt-2 text-center text-sm text-fg-2">
+      <p className="-mt-1 text-right text-sm text-fg-2">
+        <Link href="/forgot-password" className="font-medium text-fg underline-offset-4 hover:underline">Password dimenticata?</Link>
+      </p>
+      <p className="mt-2 text-center text-sm text-fg-2">
         Non hai un account?{" "}
         <Link href="/register" className="font-medium text-fg underline-offset-4 hover:underline">
           Registrati
