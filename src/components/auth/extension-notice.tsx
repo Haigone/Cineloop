@@ -20,14 +20,14 @@ export function ExtensionNotice() {
       </div>
       <div className="mt-3 flex flex-wrap gap-2 pl-7">
         <DownloadLink href="/cineloop-extension.zip">Scarica per Chrome, Edge o Brave</DownloadLink>
-        <DownloadLink href="/cineloop-extension-firefox.zip">Scarica per Firefox</DownloadLink>
+        <a href="https://addons.mozilla.org/it/firefox/addon/cineloop/" target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-white/[0.06] px-3 text-sm font-medium text-fg transition-colors hover:bg-white/[0.1]">Aggiungi a Firefox</a>
       </div>
       <ol className="mt-3 flex list-decimal flex-col gap-1.5 pl-11 marker:text-fg-3">
         <li>
           Chrome, Edge o Brave: decomprimi il file, apri <Code>chrome://extensions</Code>, attiva la modalità sviluppatore e
           scegli “Carica estensione non pacchettizzata” selezionando la cartella.
 {" "}
-          Firefox: apri <Code>about:debugging#/runtime/this-firefox</Code> e scegli “Carica componente aggiuntivo temporaneo…” con il file .zip.
+          Firefox: installa CineLoop direttamente dallo store ufficiale Mozilla usando il link qui sopra.
         </li>
         <li>Torna qui, scegli l’username e premi Inizia.</li>
         <li>
