@@ -90,3 +90,5 @@ Titoli dei thread con prefisso dell'area. Il lavoro sull'estensione va sempre al
 
 - 2026-12-06 (CI): `ubuntu-latest` è passato a 26.04, che Playwright non supporta: CI fissata a `ubuntu-24.04` (riportare a `latest` solo quando Playwright lo supporta). Per completare un film/episodio il player-ended non basta: serve la conferma dal prompt in Home (test sync aggiornati).
 - Riconoscimento omonimi (es. Lupin): in `matchLabel` (sync.ts) tra i titoli già in catalogo vince quello disponibile sul provider; se nessuno lo è, si chiede a `findByName`. Un legame provider→titolo già salvato in modo errato resta: va corretto dal titolo nell'estensione.
+
+- Cambio episodio su Netflix (12/12, ext 0.8.8): Netflix cambia solo l'URL (`/watch/{id}`) senza ricaricare; `player-title.js` ora controlla l'id ogni 400 ms, riparte da zero, ignora per ~4 s etichette (mediaSession/riga titolo) e orologio del `<video>` identici a quelli dell'episodio lasciato e rilegge a 0,3/1/2,5/5 s. Test: `tests/unit/player-title-episode-change.test.ts`. Serve rilasciare la 0.8.8 per chi ha l'estensione installata.
