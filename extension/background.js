@@ -880,6 +880,8 @@ function playerHints(player, id) {
 
 /** Fuori da una stanza, chiedi al server al massimo ogni tanto se ne e' partita una. */
 const SOLO_CHECK_MS = 10_000;
+/** Con il guarda insieme spento sul server, riprova solo ogni 30 minuti. */
+const PARTY_OFF_MS = 30 * 60_000;
 let soloCheckedAt = 0;
 
 /**
@@ -891,11 +893,15 @@ async function partyReport(m) {
   if (!token || paused || typeof m.externalId !== "string" || typeof m.position !== "number" || typeof m.paused !== "boolean") return null;
   const { party: known = null } = await chrome.storage.session.get("party");
   if (!known && !m.action && !m.initializing && Date.now() - soloCheckedAt < SOLO_CHECK_MS) return null;
+  // Il server ha spento il guarda insieme: niente chiamate per un po'.
+  const { partyOffUntil = 0 } = await chrome.storage.session.get("partyOffUntil");
+  if (Date.now() < partyOffUntil) return { party: null };
   soloCheckedAt = Date.now();
   // Prime Video: the id names the whole show, the season and episode tell the episodes apart.
   const where = Object.fromEntries(["season", "episode"].filter((k) => Number.isInteger(m[k])).map((k) => [k, m[k]]));
   const body = { externalId: m.externalId, ...where, position: Math.max(0, m.position), ...(typeof m.duration === "number" && Number.isFinite(m.duration) && m.duration > 0 ? { duration: m.duration } : {}), paused: m.paused, ...(["play", "pause", "seek"].includes(m.action) ? { action: m.action } : {}), ...(typeof m.following === "boolean" ? { following: m.following } : {}) };
-  const { party } = await api("/api/extension/party", { method: "POST", body }).catch(() => ({ party: null }));
+  const { party, disabled } = await api("/api/extension/party", { method: "POST", body }).catch(() => ({ party: null }));
+  if (disabled) await chrome.storage.session.set({ partyOffUntil: Date.now() + PARTY_OFF_MS });
   await chrome.storage.session.set({ party: party ?? null });
   return { party };
 }
