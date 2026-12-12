@@ -65,6 +65,27 @@ describe("MemoryRepository", () => {
     expect((await repo.getCredentialsByEmail("o@x.it"))?.user.id).toBe(guest.id);
   });
 
+  it("consumes a password reset token once, changes the password, and revokes sessions", async () => {
+    const repo = new MemoryRepository();
+    const user = await repo.createUser({ username: "recover", displayName: "Recover", email: "recover@example.com", passwordHash: "old-hash" });
+    await repo.createSession({ tokenHash: "active-session", userId: user.id, expiresAt: new Date(Date.now() + 60_000) });
+    await repo.createPasswordResetToken({ tokenHash: "reset-token-hash", userId: user.id, expiresAt: new Date(Date.now() + 60_000) });
+
+    expect(await repo.resetPasswordWithToken("reset-token-hash", "new-hash")).toBe(true);
+    expect(await repo.getPasswordHash(user.id)).toBe("new-hash");
+    expect(await repo.getSession("active-session")).toBeNull();
+    expect(await repo.resetPasswordWithToken("reset-token-hash", "another-hash")).toBe(false);
+  });
+
+  it("rejects expired password reset tokens", async () => {
+    const repo = new MemoryRepository();
+    const user = await repo.createUser({ username: "expired", displayName: "Expired", email: "expired@example.com", passwordHash: "old-hash" });
+    await repo.createPasswordResetToken({ tokenHash: "expired-token", userId: user.id, expiresAt: new Date(Date.now() - 1) });
+
+    expect(await repo.resetPasswordWithToken("expired-token", "new-hash")).toBe(false);
+    expect(await repo.getPasswordHash(user.id)).toBe("old-hash");
+  });
+
   it("keeps friendships symmetric", async () => {
     const repo = new MemoryRepository();
     const user = await repo.createUser({ username: "nuovo", displayName: "Nuovo", email: "n@x.it", passwordHash: "h" });
