@@ -29,6 +29,32 @@
   const titleIdNow = () => /\/anime\/(\d{1,9})(?:[-/?#]|$)/.exec(location.pathname)?.[1] ?? null;
   // Episode route ID is distinct from the title ID.
   const episodeIdNow = () => /\/anime\/\d{1,9}[-/][^/]+\/(\d{1,12})(?:\/|$)/.exec(location.pathname)?.[1] ?? null;
+  // New AnimeUnity pages expose structured metadata through the video-player element.
+  function readPlayerMetadata() {
+    const parse = (value) => {
+      if (typeof value !== "string") return value;
+      try { return JSON.parse(value.replace(/&quot;/g, '"' ).replace(/&#39;/g, "'").replace(/&amp;/g, "&")); } catch { return null; }
+    };
+    const player = document.querySelector("video-player[episodes], video-player[anime], video-player");
+    const readAttr = (name) => parse(player?.getAttribute(name) ?? player?.dataset?.[name] ?? null);
+    let anime = readAttr("anime");
+    let episodes = readAttr("episodes");
+    if (!anime || !episodes) {
+      const root = document.querySelector("[data-page]");
+      const page = root ? parse(root.getAttribute("data-page")) : null;
+      const props = page?.props ?? page?.data?.props ?? {};
+      anime ??= props.anime ?? props.title ?? null;
+      episodes ??= props.episodes ?? props.anime?.episodes ?? null;
+    }
+    const list = Array.isArray(episodes) ? episodes : Array.isArray(episodes?.data) ? episodes.data : Array.isArray(episodes?.episodes) ? episodes.episodes : [];
+    const routeEpisodeId = episodeIdNow();
+    const item = list.find((entry) => String(entry?.id ?? entry?.episode_id ?? "") === String(routeEpisodeId)) ?? null;
+    const video = item?.videos?.[0] ?? item?.video ?? null;
+    const rawNumber = item?.number ?? item?.episode ?? item?.episode_number ?? item?.ep;
+    const number = rawNumber != null && Number.isFinite(Number(rawNumber)) ? Number(rawNumber) : null;
+    const title = [anime?.title, anime?.name, anime?.name_en, anime?.english_title, anime?.title_en].find((v) => typeof v === "string" && v.trim()) ?? null;
+    return { title: title ? clean(title) : null, episode: Number.isInteger(number) && number > 0 ? number : null, episodeId: item?.id != null ? String(item.id) : routeEpisodeId, videoId: video?.id != null ? String(video.id) : null };
+  }
   const params = new URLSearchParams(location.search);
   const requestedResume = Number(params.get("cineloopResume"));
   const resumeFraction = params.has("cineloopResume") && Number.isFinite(requestedResume)
@@ -37,7 +63,7 @@
   let resumeApplied = false;
 
   /** L'anime che questa pagina sta mostrando, finche' non cambia pagina. */
-  let known = { watchId: null, title: "", season: null, episode: null, episodeId: null };
+  let known = { watchId: null, title: "", season: null, episode: null, episodeId: null, videoId: null };
   let lastSent = "";
   let lastEpisodeKey = "";
   let lastProgressSentAt = 0;
@@ -343,8 +369,12 @@
       }
       return;
     }
-    if (known.watchId !== id) known = { watchId: id, title: "", season: null, episode: null, episodeId: null };
-    known.episodeId = episodeIdNow();
+    if (known.watchId !== id) known = { watchId: id, title: "", season: null, episode: null, episodeId: null, videoId: null };
+    const pageMetadata = readPlayerMetadata();
+    known.episodeId = pageMetadata.episodeId ?? episodeIdNow();
+    known.videoId = pageMetadata.videoId;
+    if (pageMetadata.title) known.title = pageMetadata.title;
+    if (pageMetadata.episode !== null) known.episode = pageMetadata.episode;
     for (const found of [fromHeading(), fromTitleTag()]) {
       if (!found) continue;
       if (found.title && !known.title) known.title = found.title;
