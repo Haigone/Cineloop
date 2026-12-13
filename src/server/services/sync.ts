@@ -537,13 +537,18 @@ async function inYourNight(repo: Repository, userId: string, titleId: string): P
 async function recognise(repo: Repository, presence: Presence, parentId: string | null): Promise<string | null> {
   const linked = await repo.findProviderLink(presence.providerId, [presence.externalId]);
   const [linkedTitle] = linked ? await repo.getTitlesByIds([linked]) : [];
-  // A valid saved series link wins. A stale movie link, or a missing link, is
-  // repaired from the local catalogue before any remote lookup is attempted.
-  if (linked && !(presence.providerId === "animeunity" && linkedTitle?.type === "movie")) {
+  // AnimeUnity may reuse a show URL for a sequel/part. If the player label is
+  // more specific than an old saved link, resolve the player label and repair it.
+  const animeUnityLabel = presence.providerId === "animeunity" ? animeUnityBaseLabel(presence.label ?? "") : "";
+  const linkedKey = linkedTitle ? searchKey(linkedTitle.title) : "";
+  const playerKey = animeUnityLabel ? searchKey(animeUnityLabel) : "";
+  const staleAnimeLink = presence.providerId === "animeunity" && linkedTitle?.type !== "movie" &&
+    Boolean(playerKey && linkedKey && playerKey !== linkedKey);
+  if (linked && !(presence.providerId === "animeunity" && linkedTitle?.type === "movie") && !staleAnimeLink) {
     return canonicalizeLinkedAnime(repo, linked);
   }
   if (presence.providerId === "animeunity") {
-    const labelKey = searchKey(presence.label ?? "");
+    const labelKey = searchKey(animeUnityLabel || presence.label || "");
     const sameNameSeries = labelKey
       ? (await repo.findTitlesBySearchKey(labelKey))
           .filter((title) => title.type !== "movie")
@@ -561,7 +566,12 @@ async function recognise(repo: Repository, presence: Presence, parentId: string 
     }
   }
   const named = presence.label ? await matchLabel(repo, presence, parentId) : null;
-  if (named) return named;
+  if (named) {
+    if (presence.providerId === "animeunity" && linked && staleAnimeLink) {
+      await repo.saveProviderLink({ providerId: presence.providerId, externalId: presence.externalId, titleId: named, userId: presence.userId });
+    }
+    return named;
+  }
   const parent = parentId ? await repo.findProviderLink(presence.providerId, [parentId]) : null;
   if (!parent) return null;
   const [parentTitle] = await repo.getTitlesByIds([parent]);
@@ -580,6 +590,13 @@ async function canonicalizeLinkedAnime(repo: Repository, id: string): Promise<st
   return kept.id;
 }
 
+/** Remove AnimeUnity's arc/part suffix from a series name before catalogue matching. */
+function animeUnityBaseLabel(label: string): string {
+  return label
+    .replace(/\s*[-–—:]\s*(?:the\s+)?(?:blood\s+warfare|separation|conflict|calamity)\s*$/i, "")
+    .trim();
+}
+
 async function matchLabel(repo: Repository, presence: Presence, parentId: string | null): Promise<string | null> {
   if (!presence.label) return null;
 
@@ -587,7 +604,8 @@ async function matchLabel(repo: Repository, presence: Presence, parentId: string
   // label such as "Frieren: Beyond Journey's End 2" should first resolve the
   // base series title, then use the trailing number as a season hint if valid.
   const seasonSuffix = /(?:\s+|[:：]\s*)(?:season\s*)?(\d{1,2})\s*$/i.exec(presence.label);
-  const rawBaseLabel = plainQuotes(seasonSuffix ? presence.label.slice(0, seasonSuffix.index).trim() : presence.label);
+  const seasonStripped = seasonSuffix ? presence.label.slice(0, seasonSuffix.index).trim() : presence.label;
+  const rawBaseLabel = plainQuotes(presence.providerId === "animeunity" ? animeUnityBaseLabel(seasonStripped) : seasonStripped);
   // AnimeUnity labels Re:ZERO's director's-cut edition with its Japanese title,
   // while CineLoop's catalogue uses the English franchise title. Treat both as
   // the same work so episode/progress updates land on the existing S1 entry.

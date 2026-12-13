@@ -48,12 +48,20 @@
     }
     const list = Array.isArray(episodes) ? episodes : Array.isArray(episodes?.data) ? episodes.data : Array.isArray(episodes?.episodes) ? episodes.episodes : [];
     const routeEpisodeId = episodeIdNow();
-    const item = list.find((entry) => String(entry?.id ?? entry?.episode_id ?? "") === String(routeEpisodeId)) ?? null;
+    const explicitEpisodeId = player?.getAttribute("episode_id") ?? player?.getAttribute("episode-id") ??
+      player?.getAttribute("current_episode_id") ?? player?.getAttribute("current-episode-id") ??
+      document.querySelector("[data-episode-id][aria-current='true'], [data-episode-id].active, [data-episode-id][aria-selected='true']")?.getAttribute("data-episode-id") ?? null;
+    const selectedId = routeEpisodeId ?? explicitEpisodeId;
+    const item = list.find((entry) => String(entry?.id ?? entry?.episode_id ?? "") === String(selectedId)) ?? null;
     const video = item?.videos?.[0] ?? item?.video ?? null;
-    const rawNumber = item?.number ?? item?.episode ?? item?.episode_number ?? item?.ep;
-    const number = rawNumber != null && Number.isFinite(Number(rawNumber)) ? Number(rawNumber) : null;
+    const explicitNumber = player?.getAttribute("episode_number") ?? player?.getAttribute("episode-number") ??
+      player?.getAttribute("current_episode") ?? player?.getAttribute("current-episode");
+    const rawNumber = item?.number ?? item?.episode ?? item?.episode_number ?? item?.ep ?? explicitNumber;
+    // AnimeUnity can encode episode ranges as "1-12"; use the first episode coordinate.
+    const numberText = rawNumber == null ? "" : String(rawNumber).split("-")[0].trim();
+    const number = numberText && Number.isFinite(Number(numberText)) ? Number(numberText) : null;
     const title = [anime?.title, anime?.name, anime?.name_en, anime?.english_title, anime?.title_en].find((v) => typeof v === "string" && v.trim()) ?? null;
-    return { title: title ? clean(title) : null, episode: Number.isInteger(number) && number > 0 ? number : null, episodeId: item?.id != null ? String(item.id) : routeEpisodeId, videoId: video?.id != null ? String(video.id) : null };
+    return { title: title ? clean(title) : null, episode: Number.isInteger(number) && number > 0 ? number : null, episodeId: item?.id != null ? String(item.id) : selectedId, videoId: video?.id != null ? String(video.id) : null };
   }
   const params = new URLSearchParams(location.search);
   const requestedResume = Number(params.get("cineloopResume"));
