@@ -42,6 +42,8 @@ export const VIXCLOUD_ORIGINS = [
   "https://www.vixcloud.co/*",
   "https://vixcloud.fun/*",
   "https://www.vixcloud.fun/*",
+  "https://vixcloud.cc/*",
+  "https://www.vixcloud.cc/*",
 ];
 export const ANIMEUNITY_ACCESS_ORIGINS = [...AU_ORIGINS, ...VIXCLOUD_ORIGINS];
 export const AU_SEARCH = `${AU_ORIGIN}/anime/`;

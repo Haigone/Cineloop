@@ -843,6 +843,8 @@ async function partyContext(tab) {
       title: player?.title ?? tab.title ?? "",
       season: player?.season ?? null,
       episode: player?.episode ?? null,
+      watchId: player?.watchId ?? null,
+      episodeId: player?.episodeId ?? null,
     };
   }
 

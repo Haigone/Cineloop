@@ -78,6 +78,8 @@
   let boundVideo = null;
   const reportedFrameOrigins = new Set();
   const PROGRESS_SEND_INTERVAL_MS = 5_000;
+  let frameMessageSequence = 0;
+  let frameProgressPending = false;
 
   function bindVideo(video) {
     if (!video || boundVideo === video) return;
@@ -361,7 +363,9 @@
       }
     }
     // An accessible player iframe may use a different route than the title page.
-    // Report only its fraction; background associates it with the identified title.
+    // Cross-origin player frames cannot inspect the AnimeUnity parent DOM. Ask
+    // the background for the parent tab's validated episode identity, then tag
+    // every media sample so late frames cannot overwrite a new episode.
     if (!id) {
       const frameVideo = findVideo();
       // Bind playback events inside accessible player frames as well as polling.
@@ -370,16 +374,43 @@
       if (frameDuration) {
         const frameProgress = Math.round(Math.min(0.99, Math.max(0, frameVideo.currentTime / frameDuration)) * 100000) / 100000;
         const now = Date.now();
-        if (force || now - lastProgressSentAt >= PROGRESS_SEND_INTERVAL_MS) {
+        if ((force || now - lastProgressSentAt >= PROGRESS_SEND_INTERVAL_MS) && !frameProgressPending) {
           lastProgressSentAt = now;
-          try { chrome.runtime.sendMessage({ type: "player-progress", progress: forcedProgress !== null ? Math.min(0.99, Math.max(0, forcedProgress)) : frameProgress, position: frameVideo.currentTime, duration: frameDuration, force }).catch(() => {}); } catch {}
+          frameProgressPending = true;
+          const sample = {
+            progress: forcedProgress !== null ? Math.min(0.99, Math.max(0, forcedProgress)) : frameProgress,
+            position: frameVideo.currentTime,
+            duration: frameDuration,
+            force,
+          };
+          chrome.runtime.sendMessage({ type: "party-context" }).then((context) => {
+            if (context?.providerId !== "animeunity" ||
+                typeof context.watchId !== "string" || !/^\d{1,9}$/.test(context.watchId) ||
+                typeof context.episodeId !== "string" || !/^\d{1,12}$/.test(context.episodeId)) return;
+            return chrome.runtime.sendMessage({
+              type: "player-progress",
+              watchId: context.watchId,
+              episodeId: context.episodeId,
+              sequence: ++frameMessageSequence,
+              ...sample,
+            });
+          }).catch(() => {}).finally(() => { frameProgressPending = false; });
         }
       }
       return;
     }
     if (known.watchId !== id) known = { watchId: id, title: "", season: null, episode: null, episodeId: null, videoId: null };
     const pageMetadata = readPlayerMetadata();
-    known.episodeId = pageMetadata.episodeId ?? episodeIdNow();
+    const nextEpisodeId = pageMetadata.episodeId ?? episodeIdNow();
+    if (known.episodeId && nextEpisodeId && known.episodeId !== nextEpisodeId) {
+      // AnimeUnity can navigate between episodes without changing the anime ID.
+      // Do not carry the previous episode number or its progress into the new URL.
+      known.episode = null;
+      known.videoId = null;
+      lastEpisodeKey = "";
+      lastProgressSentAt = 0;
+    }
+    known.episodeId = nextEpisodeId;
     known.videoId = pageMetadata.videoId;
     if (pageMetadata.title) known.title = pageMetadata.title;
     if (pageMetadata.episode !== null) known.episode = pageMetadata.episode;

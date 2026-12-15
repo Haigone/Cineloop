@@ -44,6 +44,31 @@ describe("Anime Unity part-to-season mapping", () => {
 describe("Anime Unity page links", () => {
   const adapter = getAdapter("animeunity");
   const context = (latestObservation: SyncObservation | null) => ({ userId: "test-user", latestObservation });
+  it("normalizes the new AnimeUnity episode URL and keeps its explicit episode/progress", async () => {
+    const page: SyncObservation = {
+      ...observation,
+      url: "https://animeunity.cv/anime/7616-bleach-thousand-year-blood-war-the-calamity/109804",
+      documentTitle: "Bleach: Thousand-Year Blood War - The Calamity Episodio 6 Streaming SUB ITA/ITA & Download - AnimeUnity",
+      hints: {
+        title: "Bleach: Thousand-Year Blood War - The Calamity",
+        season: 4,
+        episode: 6,
+        episodeId: "109804",
+        progress: 0.36,
+        position: 518,
+        duration: 1438,
+      },
+    };
+    const current = await adapter.getCurrentContent(context(page));
+    expect(current).toMatchObject({
+      externalId: page.url,
+      title: "Bleach: Thousand-Year Blood War - The Calamity",
+      season: 4,
+      episode: 6,
+    });
+    expect(await adapter.getWatchProgress(context(page))).toMatchObject({ fraction: 0.36 });
+  });
+
   it("recognizes the current domain, legacy domain, episode and playback progress", async () => {
     const current = await adapter.getCurrentContent(context(observation));
     expect(current).toMatchObject({ providerId: "animeunity", externalId: observation.url, url: observation.url, title: "Example Anime", type: "anime", season: 1, episode: 4 });
