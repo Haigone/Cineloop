@@ -76,6 +76,43 @@
   let lastEpisodeKey = "";
   let lastProgressSentAt = 0;
   let boundVideo = null;
+
+  // Diagnostic snapshots stay in browser session storage; they are never uploaded.
+  let lastAuDebugFingerprint = "";
+  let lastAuDebugAt = 0;
+  function sendAuDebug(video, pageMetadata) {
+    const now = Date.now();
+    const player = document.querySelector("video-player");
+    const attrs = {};
+    if (player) for (const name of player.getAttributeNames().slice(0, 40)) {
+      const value = player.getAttribute(name) ?? "";
+      attrs[name] = value.length > 5000 ? value.slice(0, 5000) : value;
+    }
+    const selectedLinks = [...document.querySelectorAll("a[href]")]
+      .filter((a) => a.matches('[aria-current="true"], .active, [class*="active" i], [class*="current" i]'))
+      .slice(0, 15).map((a) => ({ text: clean(a.textContent).slice(0, 160), href: a.href }));
+    const snapshot = {
+      at: new Date(now).toISOString(), host: location.hostname,
+      pageUrl: location.href.slice(0, 500), path: location.pathname.slice(0, 300),
+      document: { title: clean(document.title).slice(0, 200), readyState: document.readyState,
+        h1: clean(document.querySelector("h1")?.textContent).slice(0, 200),
+        bodyText: clean(document.body?.innerText).slice(0, 1200) },
+      extracted: { ...known }, pageMetadata: pageMetadata ?? null,
+      player: { present: Boolean(player), attributes: attrs, videoCount: document.querySelectorAll("video").length,
+        iframeCount: document.querySelectorAll("iframe").length, selectedLinks },
+      video: video ? { currentTime: Number.isFinite(video.currentTime) ? video.currentTime : null,
+        duration: Number.isFinite(video.duration) ? video.duration : null, readyState: video.readyState,
+        paused: video.paused, ended: video.ended, currentSrc: (video.currentSrc || video.src || "").slice(0, 500),
+        dimensions: { width: video.videoWidth, height: video.videoHeight } } : null,
+      route: { titleId: titleIdNow(), episodeId: episodeIdNow() },
+    };
+    const fingerprint = JSON.stringify(snapshot);
+    if (fingerprint === lastAuDebugFingerprint && now - lastAuDebugAt < 15000) return;
+    if (now - lastAuDebugAt < 2500 && fingerprint !== lastAuDebugFingerprint) return;
+    lastAuDebugFingerprint = fingerprint; lastAuDebugAt = now;
+    try { chrome.runtime.sendMessage({ type: "au-debug", snapshot }).catch(() => {}); } catch {}
+  }
+
   const reportedFrameOrigins = new Set();
   const PROGRESS_SEND_INTERVAL_MS = 5_000;
   let frameMessageSequence = 0;
@@ -436,6 +473,7 @@
     const rawProgress = forcedProgress !== null ? Math.min(0.99, Math.max(0, forcedProgress)) : duration ? Math.min(0.99, Math.max(0, video.currentTime / duration)) : null;
     const progress = rawProgress === null ? null : Math.round(rawProgress * 100000) / 100000;
     const next = nextEpisodeInfo(known.episode);
+    sendAuDebug(video, pageMetadata);
     const message = {
       type: "player-title", ...known, pageUrl: location.href, progress, ended: forcedProgress === 1,
       position: video && Number.isFinite(video.currentTime) ? Math.max(0, video.currentTime) : null,
