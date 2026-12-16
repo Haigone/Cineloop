@@ -18,6 +18,7 @@ export const SC_VIXCLOUD_ORIGINS = [
 ];
 
 const RESOLVED_KEY = "scResolved";
+const RESOLVE_ATTEMPT_KEY = "scResolveAttemptAt";
 const CACHE_MS = 6 * 60 * 60 * 1000; // il dominio dura giorni: risolvi al massimo ogni 6 ore
 
 export async function hasDirectoryAccess() {
@@ -79,7 +80,7 @@ export async function rememberObservedStreamingUrl(value) {
  * dominio noto. In un service worker non c'e' DOMParser: l'HTML si scandisce
  * con un'espressione regolare sugli <a>.
  */
-export async function resolveStreamingUrl({ force = false } = {}) {
+async function resolveStreamingUrlOnce({ force = false } = {}) {
   const cached = await getResolved();
   if (!force && cached && Date.now() - cached.at < CACHE_MS) return cached.origin;
 
@@ -103,7 +104,15 @@ export async function resolveStreamingUrl({ force = false } = {}) {
     }
   }
 
+  // Do not reopen the directory on every heartbeat after a failed lookup.
+  if (!force) {
+    const { [RESOLVE_ATTEMPT_KEY]: attemptedAt = 0 } = await chrome.storage.local.get(RESOLVE_ATTEMPT_KEY);
+    if (attemptedAt && Date.now() - attemptedAt < CACHE_MS) return cached?.origin ?? null;
+  }
   if (!(await hasDirectoryAccess())) return cached?.origin ?? null;
+  // Persist before opening the redirect tab so restarts and concurrent callers
+  // cannot trigger another lookup during the cooldown window.
+  await chrome.storage.local.set({ [RESOLVE_ATTEMPT_KEY]: Date.now() });
   try {
     const res = await fetch(DIRECTORY_ORIGIN + "/", { credentials: "omit", redirect: "follow" });
     if (!res.ok) throw new Error(String(res.status));
@@ -160,6 +169,16 @@ export async function resolveStreamingUrl({ force = false } = {}) {
     // Directory unavailable: keep the last known host.
   }
   return cached?.origin ?? null;
+}
+
+// Share one in-flight resolution across startup, heartbeat and popup callers.
+let resolvingStreamingUrl = null;
+export function resolveStreamingUrl(options = {}) {
+  if (resolvingStreamingUrl) return resolvingStreamingUrl;
+  resolvingStreamingUrl = resolveStreamingUrlOnce(options).finally(() => {
+    resolvingStreamingUrl = null;
+  });
+  return resolvingStreamingUrl;
 }
 
 /** L'id numerico della pagina titolo (/titles/{id}-slug), o null. */
