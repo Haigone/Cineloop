@@ -645,6 +645,34 @@ $("history-upload").addEventListener("click", () => chrome.tabs.create({ url: ch
 
 render();
 
+
+/** AnimeUnity diagnostics stay in browser session storage and are never uploaded. */
+async function renderAuDebug() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []);
+  const { auDebug = {} } = await chrome.storage.session.get("auDebug");
+  const records = tab?.id ? (auDebug[tab.id] ?? []) : [];
+  $("au-debug-output").textContent = records.length
+    ? JSON.stringify(records.map(({ fingerprint, ...record }) => record), null, 2)
+    : "Nessun dato raccolto per questa scheda. Apri/ricarica un episodio AnimeUnity e attendi qualche secondo.";
+  $("au-debug-status").textContent = records.length
+    ? `${records.length} rilevazioni locali · ultima: ${new Date(records[records.length - 1].at).toLocaleTimeString()}`
+    : "In attesa di dati dalla pagina AnimeUnity.";
+}
+$("au-debug-refresh").addEventListener("click", () => renderAuDebug().catch(() => {}));
+$("au-debug-copy").addEventListener("click", async () => {
+  await renderAuDebug();
+  const value = $("au-debug-output").textContent;
+  try { await navigator.clipboard.writeText(value); $("au-debug-status").textContent = "Log copiato. Incollalo qui nella chat."; }
+  catch { $("au-debug-status").textContent = "Seleziona e copia manualmente il testo del log."; }
+});
+$("au-debug-clear").addEventListener("click", async () => {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []);
+  const { auDebug = {} } = await chrome.storage.session.get("auDebug");
+  if (tab?.id) delete auDebug[tab.id];
+  await chrome.storage.session.set({ auDebug });
+  await renderAuDebug();
+});
+
 /** StreamingCommunity diagnostics stay in browser session storage and are never uploaded. */
 async function renderScDebug() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []);

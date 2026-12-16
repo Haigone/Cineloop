@@ -169,6 +169,18 @@
         <p id="manage-sc-status" class="muted small"></p>
       </details>
 
+      <details id="au-debug-panel" class="card">
+        <summary>Debug AnimeUnity</summary>
+        <p class="muted small">Registra localmente titolo, ID, stagione, episodio, metadati esposti dal player e stato del video. Il log non viene inviato al server.</p>
+        <div class="row">
+          <button id="au-debug-refresh" type="button">Aggiorna</button>
+          <button id="au-debug-copy" type="button" class="primary">Copia log</button>
+          <button id="au-debug-clear" type="button" class="quiet">Svuota</button>
+        </div>
+        <p id="au-debug-status" class="muted small">Apri una pagina AnimeUnity e avvia un episodio.</p>
+        <pre id="au-debug-output" class="debug-output">Nessun dato raccolto.</pre>
+      </details>
+
       <details id="sc-debug-panel" class="card">
         <summary>Debug StreamingCommunity</summary>
         <p class="muted small">Registra localmente gli elementi che il player espone e ciò che CineLoop riesce a leggere. Il log non viene inviato al server.</p>

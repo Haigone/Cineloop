@@ -361,6 +361,39 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     rememberScFrameOrigin(sender.tab.id, sender.url ?? sender.tab.url, message.origin).then(reply, () => reply(false));
     return true;
   }
+  if (message?.type === "au-debug" && sender.tab?.id &&
+      message.snapshot && typeof message.snapshot === "object") {
+    (async () => {
+      if (!isAnimeUrl(sender.tab.url ?? "")) return;
+      const s = message.snapshot;
+      const safe = {
+        at: typeof s.at === "string" ? s.at.slice(0, 40) : new Date().toISOString(),
+        host: typeof s.host === "string" ? s.host.slice(0, 120) : "",
+        frameUrl: typeof sender.url === "string" ? sender.url.slice(0, 400) : "",
+        frameId: Number.isInteger(sender.frameId) ? sender.frameId : 0,
+        pageUrl: typeof s.pageUrl === "string" ? s.pageUrl.slice(0, 500) : "",
+        path: typeof s.path === "string" ? s.path.slice(0, 300) : "",
+        document: s.document && typeof s.document === "object" ? {
+          title: String(s.document.title ?? "").slice(0, 200),
+          readyState: String(s.document.readyState ?? "").slice(0, 20),
+          h1: String(s.document.h1 ?? "").slice(0, 200),
+          bodyText: String(s.document.bodyText ?? "").slice(0, 1200),
+        } : null,
+        extracted: s.extracted && typeof s.extracted === "object" ? s.extracted : {},
+        pageMetadata: s.pageMetadata && typeof s.pageMetadata === "object" ? s.pageMetadata : null,
+        player: s.player && typeof s.player === "object" ? s.player : null,
+        video: s.video && typeof s.video === "object" ? s.video : null,
+        route: s.route && typeof s.route === "object" ? s.route : null,
+      };
+      const { auDebug = {} } = await chrome.storage.session.get("auDebug");
+      const records = Array.isArray(auDebug[sender.tab.id]) ? auDebug[sender.tab.id] : [];
+      const fingerprint = JSON.stringify(safe);
+      if (records.length && records[records.length - 1].fingerprint === fingerprint) return;
+      records.push({ ...safe, fingerprint });
+      await chrome.storage.session.set({ auDebug: { ...auDebug, [sender.tab.id]: records.slice(-50) } });
+    })().then(() => reply(true), () => reply(false));
+    return true;
+  }
   if (message?.type === "sc-debug" && sender.tab?.id &&
       message.snapshot && typeof message.snapshot === "object") {
     (async () => {

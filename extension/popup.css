@@ -89,3 +89,6 @@ details[open] summary { margin-bottom: 4px; }
 }
 #sc-debug-panel .row { flex-wrap: wrap; }
 #sc-debug-panel .row button { flex: 1 1 auto; }
+
+#au-debug-panel .row { flex-wrap: wrap; }
+#au-debug-panel .row button { flex: 1 1 auto; }
