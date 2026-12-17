@@ -677,8 +677,8 @@ async function validatedNextEpisodeUrl(currentValue, candidateValue) {
 /** Cio' che il player dice essere sullo schermo, per scheda, finche' non cambia episodio. */
 async function playerTitle(tabId, m) {
   if (typeof m.watchId !== "string" || typeof m.title !== "string") return;
-  const season = Number.isInteger(m.season) ? m.season : null;
-  const episode = Number.isInteger(m.episode) ? m.episode : null;
+  const reportedSeason = Number.isInteger(m.season) ? m.season : null;
+  const reportedEpisode = Number.isInteger(m.episode) ? m.episode : null;
   const episodeId = typeof m.episodeId === "string" && /^\d{1,12}$/.test(m.episodeId) ? m.episodeId : null;
   const now = Date.now();
   const progress = typeof m.progress === "number" && m.progress >= 0 && m.progress <= 1 ? m.progress : null;
@@ -696,6 +696,12 @@ async function playerTitle(tabId, m) {
   const shouldFlush = await updateTab(tabId, (entry) => {
     const was = entry.player;
     previousPlayer = was ?? null;
+    const manual = entry.manualCoordinate;
+    const manualMatches = Boolean(manual && manual.watchId === m.watchId &&
+      (manual.episodeId ? manual.episodeId === episodeId : manual.pageUrl === pageUrl));
+    if (manual && !manualMatches) delete entry.manualCoordinate;
+    const season = manualMatches && Number.isInteger(manual.season) ? manual.season : reportedSeason;
+    const episode = manualMatches && Number.isInteger(manual.episode) ? manual.episode : reportedEpisode;
     if (sequence !== null && Number.isSafeInteger(was?.sequence) && sequence < was.sequence) {
       accepted = false;
       return false;
@@ -722,6 +728,7 @@ async function playerTitle(tabId, m) {
       episode,
       episodeId,
       ...(sequence !== null ? { sequence } : {}),
+      ...(manualMatches ? { manual: true } : {}),
       progress: effectiveProgress,
       position: typeof m.position === "number" && Number.isFinite(m.position) && m.position >= 0
         ? m.position
@@ -812,7 +819,15 @@ async function manualProgress(m) {
       ...(episode !== null ? { episode } : {}),
       ...(progress !== null ? { progress } : {}),
       ...(episodeId !== null ? { episodeId } : {}),
+      manual: true,
       at: Date.now(),
+    };
+    entry.manualCoordinate = {
+      watchId: was.watchId,
+      episodeId: was.episodeId ?? null,
+      pageUrl: typeof was.url === "string" ? was.url : found.tab.url,
+      season,
+      episode,
     };
   });
   await tick();
@@ -907,6 +922,7 @@ function playerHints(player, id) {
     ...(player.season !== null ? { season: player.season } : {}),
     ...(player.episode !== null ? { episode: player.episode } : {}),
     ...(player.episodeId ? { episodeId: player.episodeId } : {}),
+    ...(player.manual === true ? { manual: true } : {}),
     ...(player.progress !== null && player.progress !== undefined ? { progress: player.progress } : {}),
     ...(Number.isFinite(player.position) && player.position >= 0 ? { position: player.position } : {}),
     ...(Number.isFinite(player.duration) && player.duration > 0 ? { duration: player.duration } : {}),
