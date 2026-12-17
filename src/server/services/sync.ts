@@ -683,7 +683,10 @@ async function matchLabel(repo: Repository, presence: Presence, parentId: string
   // A trailing number in the player title is an explicit season hint (for example,
   // "Frieren: Beyond Journey's End 2"). Prefer it over inferSeason's single-season
   // default: catalogues can lag behind a newly released season or omit its metadata.
-  if (seasonSuffix && hit.type !== "movie") {
+  const reZeroAnimeUnity = presence.providerId === "animeunity" && /re\\s*:?\\s*zero/i.test(presence.label ?? "");
+  // Re:ZERO's page ID already determines its season, and a manual popup
+  // correction must win over the trailing number in the player title.
+  if (seasonSuffix && hit.type !== "movie" && (!reZeroAnimeUnity || presence.season === null)) {
     presence.season = Number(seasonSuffix[1]);
   }
   await repo.saveProviderLink({ providerId: presence.providerId, externalId: presence.externalId, titleId: hit.id, userId: presence.userId });
