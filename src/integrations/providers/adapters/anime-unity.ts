@@ -17,6 +17,16 @@ export function animeUnityReZeroEdition(url: string): AnimeUnityReZeroEdition | 
 }
 
 export function animeUnityPartSeason(url: string, title: string): number | null {
+  // Re:ZERO is split into six distinct AnimeUnity catalogue pages. The URL ID
+  // is authoritative: titles/player labels often omit the season or say only
+  // "Re:ZERO", which previously collapsed every page into season one.
+  try {
+    const id = /^\\/anime\\/(\\d{1,9})(?:[-/]|$)/i.exec(new URL(url).pathname)?.[1];
+    const reZeroSeason: Record<string, number> = {
+      "48": 1, "1973": 1, "2458": 2, "2903": 2, "5659": 3, "7438": 4,
+    };
+    if (id && reZeroSeason[id] !== undefined) return reZeroSeason[id];
+  } catch {}
   const text = (url + " " + title).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (/re\s*:?\s*zero/.test(text) && /shin[-_\s]+henshuu(?:[-_\s]+ban)?/.test(text)) return 1;
   if (/the[-_\s]+blood[-_\s]+warfare|blood[-_\s]+warfare/.test(text)) return 1;
