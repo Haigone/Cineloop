@@ -273,10 +273,18 @@
     return null;
   }
 
+  function normalizeEpisodeNumber(number) {
+    // AnimeUnity stores Season 2 Part 2 as its own 12-episode page. CineLoop
+    // tracks the canonical 25-episode season, so local E1–E12 become S2E14–25.
+    return titleIdNow() === "2903" && Number.isInteger(number) && number > 0 && number <= 12
+      ? number + 13
+      : number;
+  }
+
   function parseEpisodeFromDom() {
     // Never fall back to the first numbered link in the list: that is usually
     // episode 1, and related ITA titles can appear before the current episode.
-    return episodeNumberFromElement(currentEpisodeLink());
+    return normalizeEpisodeNumber(episodeNumberFromElement(currentEpisodeLink()));
   }
 
   /** The next numbered episode link on this exact AnimeUnity title page. */
@@ -296,7 +304,7 @@
             seen.has(path)) continue;
         seen.add(path);
         const number = episodeNumberFromElement(link);
-        if (number !== null) links.push({ path, url, number });
+        if (number !== null) links.push({ path, url, number: normalizeEpisodeNumber(number) });
       } catch {}
     }
     const next = links.find((item) => item.path !== currentPath && item.number === currentEpisode + 1) ?? null;
@@ -307,6 +315,11 @@
   }
 
   function partSeasonFromPage() {
+    // Re:ZERO has separate AnimeUnity entries for each season/part. Resolve
+    // the exact page ID before inspecting titles, which are often ambiguous.
+    const reZeroSeason = { "48": 1, "1973": 1, "2458": 2, "2903": 2, "5659": 3, "7438": 4 };
+    const pageId = titleIdNow();
+    if (pageId && Object.prototype.hasOwnProperty.call(reZeroSeason, pageId)) return reZeroSeason[pageId];
     const text = (location.pathname + " " + known.title + " " + document.title).toLowerCase();
     if (/the[-_\s]+blood[-_\s]+warfare|blood[-_\s]+warfare/.test(text)) return 1;
     if (/the[-_\s]+separation|\bseparation\b/.test(text)) return 2;
@@ -450,21 +463,21 @@
     known.episodeId = nextEpisodeId;
     known.videoId = pageMetadata.videoId;
     if (pageMetadata.title) known.title = pageMetadata.title;
-    if (pageMetadata.episode !== null) known.episode = pageMetadata.episode;
+    if (pageMetadata.episode !== null) known.episode = normalizeEpisodeNumber(pageMetadata.episode);
     for (const found of [fromHeading(), fromTitleTag()]) {
       if (!found) continue;
       if (found.title && !known.title) known.title = found.title;
-      if (found.episode !== undefined && found.episode !== null && known.episode === null) known.episode = found.episode;
+      if (found.episode !== undefined && found.episode !== null && known.episode === null) known.episode = normalizeEpisodeNumber(found.episode);
     }
     if (known.season === null) known.season = partSeasonFromPage();
     const active = activeEpisodeEl();
     if (active) {
       const t = clean(active.textContent);
       const m = EPISODE_WORD.exec(t);
-      known.episode = m ? Number(m[1]) : Number(t);
+      known.episode = normalizeEpisodeNumber(m ? Number(m[1]) : Number(t));
     } else if (known.episode === null) {
       const guessed = parseEpisodeFromDom();
-      if (guessed !== null) known.episode = guessed;
+      if (guessed !== null) known.episode = normalizeEpisodeNumber(guessed);
     }
     const video = findVideo();
     applyResume(video);
