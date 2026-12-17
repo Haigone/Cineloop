@@ -10,8 +10,8 @@ export function animeUnityReZeroEdition(url: string): AnimeUnityReZeroEdition | 
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" || !isAnimeUnityHost(parsed.hostname)) return null;
-    if (/^\\/anime\\/48-rezero-starting-life-in-another-world(?:\\/\\d{1,12})?\\/?$/i.test(parsed.pathname)) return "2016";
-    if (/^\\/anime\\/1973-rezero-kara-hajimeru-isekai-seikatsu-shin-henshuu-ban(?:\\/\\d{1,12})?\\/?$/i.test(parsed.pathname)) return "directors-cut";
+    if (/^\/anime\/48-rezero-starting-life-in-another-world(?:\/\d{1,12})?\/?$/i.test(parsed.pathname)) return "2016";
+    if (/^\/anime\/1973-rezero-kara-hajimeru-isekai-seikatsu-shin-henshuu-ban(?:\/\d{1,12})?\/?$/i.test(parsed.pathname)) return "directors-cut";
     return null;
   } catch { return null; }
 }
