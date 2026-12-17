@@ -828,7 +828,7 @@ async function syncProgress(
   // even when the service numbers the part as a show of its own ("S1:E3").
   const named = title ? seasonFromLabel(title, presence.label) : null;
   const isReZeroAnime = presence.providerId === "animeunity" &&
-    (presence.titleId === "anime-ann-17360" || /re\s*?:?\s*zero/i.test(presence.label ?? ""));
+    (presence.titleId === "anime-ann-17360" || /re\s*:?\s*zero/i.test(presence.label ?? ""));
   // For Re:ZERO, the page ID (or an explicit manual correction) is more
   // reliable than the page title suffix; don't overwrite that coordinate.
   if (!reZeroDirectorsCut && named !== null && !isReZeroAnime) presence.season = named;
