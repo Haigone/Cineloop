@@ -51,7 +51,10 @@ export class AnimeUnityAdapter extends ObservationAdapter {
     if (!url || !/^\/anime\/\d{1,9}(?:[-/?#]|$)/i.test(new URL(url).pathname)) return null;
     const fromPage = obs.hints?.title?.trim() || obs.documentTitle.replace(/\s*[-|–]\s*anime\s*unity.*$/i, "").trim();
     const canonicalSeason = animeUnityPartSeason(url, fromPage);
-    const season = canonicalSeason ?? (Number.isInteger(obs.hints?.season) && (obs.hints?.season ?? 0) > 0 ? obs.hints!.season! : null);
+    const hintedSeason = Number.isInteger(obs.hints?.season) && (obs.hints?.season ?? 0) > 0 ? obs.hints!.season! : null;
+    const season = obs.hints?.manual === true && hintedSeason !== null
+      ? hintedSeason
+      : canonicalSeason ?? hintedSeason;
     const episode = Number.isInteger(obs.hints?.episode) && (obs.hints?.episode ?? 0) > 0 ? obs.hints!.episode! : null;
     return {
       providerId: this.id, externalId: url, title: fromPage, type: "anime", season, episode,
