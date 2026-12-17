@@ -687,7 +687,7 @@ async function playerTitle(tabId, m) {
   const reportedPageUrl = typeof m.pageUrl === "string" ? m.pageUrl : knownTabs[tabId]?.url ?? "";
   const pageUrl = await validatedCurrentProviderUrl(reportedPageUrl, knownTabs[tabId]?.url ?? "");
   const nextEpisodeUrl = await validatedNextEpisodeUrl(pageUrl, m.nextEpisodeUrl);
-  const nextEpisode = Number.isInteger(m.nextEpisode) && episode !== null && m.nextEpisode === episode + 1
+  const nextEpisode = Number.isInteger(m.nextEpisode) && reportedEpisode !== null && m.nextEpisode === reportedEpisode + 1
     ? m.nextEpisode
     : null;
   let effectiveProgressForFlush = null;
