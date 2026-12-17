@@ -21,7 +21,7 @@ export function animeUnityPartSeason(url: string, title: string): number | null 
   // is authoritative: titles/player labels often omit the season or say only
   // "Re:ZERO", which previously collapsed every page into season one.
   try {
-    const id = /^\\/anime\\/(\\d{1,9})(?:[-/]|$)/i.exec(new URL(url).pathname)?.[1];
+    const id = /^\/anime\/(\d{1,9})(?:[-/]|$)/i.exec(new URL(url).pathname)?.[1];
     const reZeroSeason: Record<string, number> = {
       "48": 1, "1973": 1, "2458": 2, "2903": 2, "5659": 3, "7438": 4,
     };
