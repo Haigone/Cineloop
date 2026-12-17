@@ -52,6 +52,8 @@ export interface SyncObservation {
     episode?: number;
     /** Provider-specific episode ID from the watch URL, when available. */
     episodeId?: string;
+    /** True when the user explicitly corrected season/episode in the extension. */
+    manual?: boolean;
     /** How far through the video the player is, 0–1. */
     progress?: number;
     /** Exact playback position reported by the active player, in seconds. */
