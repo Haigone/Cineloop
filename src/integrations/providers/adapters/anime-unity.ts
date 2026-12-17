@@ -19,7 +19,7 @@ export function animeUnityReZeroEdition(url: string): AnimeUnityReZeroEdition | 
 export function animeUnityEpisodeNumber(url: string, episode: number | null): number | null {
   if (!Number.isInteger(episode) || episode === null || episode < 1) return null;
   try {
-    const id = /^\\/anime\\/(\\d{1,9})(?:[-/]|$)/i.exec(new URL(url).pathname)?.[1];
+    const id = /^\/anime\/(\d{1,9})(?:[-/]|$)/i.exec(new URL(url).pathname)?.[1];
     // AnimeUnity lists Season 2 Part 2 independently (12 episodes), while
     // CineLoop stores the full season (25 episodes) as one sequence.
     if (id === "2903" && episode <= 12) return episode + 13;
