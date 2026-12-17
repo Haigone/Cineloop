@@ -10,10 +10,21 @@ export function animeUnityReZeroEdition(url: string): AnimeUnityReZeroEdition | 
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" || !isAnimeUnityHost(parsed.hostname)) return null;
-    if (parsed.pathname.startsWith("/anime/48-rezero-starting-life-in-another-world/")) return "2016";
-    if (parsed.pathname.startsWith("/anime/1973-rezero-kara-hajimeru-isekai-seikatsu-shin-henshuu-ban/")) return "directors-cut";
+    if (/^\/anime\/48-rezero-starting-life-in-another-world(?:\/\d{1,12})?\/?$/i.test(parsed.pathname)) return "2016";
+    if (/^\/anime\/1973-rezero-kara-hajimeru-isekai-seikatsu-shin-henshuu-ban(?:\/\d{1,12})?\/?$/i.test(parsed.pathname)) return "directors-cut";
     return null;
   } catch { return null; }
+}
+
+export function animeUnityEpisodeNumber(url: string, episode: number | null): number | null {
+  if (!Number.isInteger(episode) || episode === null || episode < 1) return null;
+  try {
+    const id = /^\/anime\/(\d{1,9})(?:[-/]|$)/i.exec(new URL(url).pathname)?.[1];
+    // AnimeUnity lists Season 2 Part 2 independently (12 episodes), while
+    // CineLoop stores the full season (25 episodes) as one sequence.
+    if (id === "2903" && episode <= 12) return episode + 13;
+  } catch {}
+  return episode;
 }
 
 export function animeUnityPartSeason(url: string, title: string): number | null {
@@ -55,7 +66,8 @@ export class AnimeUnityAdapter extends ObservationAdapter {
     const season = obs.hints?.manual === true && hintedSeason !== null
       ? hintedSeason
       : canonicalSeason ?? hintedSeason;
-    const episode = Number.isInteger(obs.hints?.episode) && (obs.hints?.episode ?? 0) > 0 ? obs.hints!.episode! : null;
+    const rawEpisode = Number.isInteger(obs.hints?.episode) && (obs.hints?.episode ?? 0) > 0 ? obs.hints!.episode! : null;
+    const episode = animeUnityEpisodeNumber(url, rawEpisode);
     return {
       providerId: this.id, externalId: url, title: fromPage, type: "anime", season, episode,
       titleId: null, url, detectedAt: obs.observedAt,
