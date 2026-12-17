@@ -824,7 +824,7 @@ async function manualProgress(m) {
     };
     entry.manualCoordinate = {
       watchId: was.watchId,
-      episodeId: episodeId !== null ? episodeId : was.episodeId ?? null,
+      episodeId: was.episodeId ?? null,
       pageUrl: typeof was.url === "string" ? was.url : found.tab.url,
       season,
       episode,
